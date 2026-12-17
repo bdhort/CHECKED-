@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SUPER MEGA HOCKEY</title>
+<style>
+:root{--ice:#d9f4ff;--navy:#071629;--blue:#36b9ff;--gold:#ffd45a;--red:#ff5c6c}
+*{box-sizing:border-box}body{margin:0;background:#061321;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#173b59,#061321 65%)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;gap:10px;background:#071629eF;border-bottom:1px solid #28435b;z-index:3}
+.logo{font-weight:1000;letter-spacing:1.5px;font-size:clamp(17px,3vw,25px);color:#fff;text-shadow:2px 2px #167db1}.logo span{color:var(--gold)}
+#topRight{font-size:12px;color:#b7d6e9;text-align:right}
+main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+.screen{width:min(100%,1000px);height:100%;max-height:760px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.screen.active{display:flex}
+h1{font-size:clamp(32px,7vw,68px);line-height:.95;margin:0;font-weight:1000;letter-spacing:2px;text-shadow:0 5px 0 #0a4770,0 9px 25px #000}
+h1 em{font-style:normal;color:var(--gold)}h2{margin:0;font-size:clamp(20px,4vw,32px)}
+.sub{color:#b8d5e7;max-width:650px;line-height:1.5}
+button{border:0;border-radius:10px;padding:13px 20px;background:linear-gradient(#ffdf77,#e9a928);color:#18202a;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #996318;touch-action:manipulation}
+button.secondary{background:linear-gradient(#4fc8ff,#1684c4);box-shadow:0 4px 0 #07517e;color:#041827}
+button.dark{background:#18334a;color:#e8f7ff;box-shadow:0 4px 0 #091a2a;border:1px solid #41627c}
+button:active{transform:translateY(3px);box-shadow:none}
+.buttonrow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.panel{background:#0b2034eF;border:1px solid #31516b;border-radius:16px;padding:18px;width:min(94%,620px);box-shadow:0 16px 45px #0007}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#102d45;border-radius:10px;padding:12px}.stat b{display:block;color:var(--gold);font-size:22px}.stat small{color:#b7d6e9}
+#gameWrap{position:relative;width:100%;height:100%;max-width:1000px;max-height:700px;display:none;flex-direction:column;gap:7px}
+#hud{display:flex;justify-content:space-between;align-items:center;background:#081a2b;border:1px solid #35536a;border-radius:10px;padding:8px 12px;font-weight:900;z-index:2}
+#score{font-size:22px;letter-spacing:1px}#period{font-size:12px;color:#b9d6e7}
+#rink{width:100%;flex:1;min-height:0;border-radius:18px;border:5px solid #dceefa;box-shadow:0 0 0 4px #173b58,0 18px 50px #0009;background:#bde9fa;display:block;touch-action:none}
+#gameBottom{display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2}
+#hint{font-size:11px;color:#b7d6e9}
+#gameControls{display:flex;gap:7px}
+#gameControls button{padding:9px 12px;font-size:12px}
+#mobileControls{position:absolute;bottom:45px;left:8px;right:8px;display:none;justify-content:space-between;pointer-events:none;z-index:2}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:4px;pointer-events:auto}
+.pad button,.actionpad button{padding:0;background:#09243dcc;color:white;border:1px solid #8cc7e8;box-shadow:none;border-radius:10px;font-size:13px;backdrop-filter:blur(4px)}
+.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.actionpad{display:flex;align-items:end;gap:7px;pointer-events:auto}.actionpad button{width:58px;height:53px;font-weight:900}
+#toast{position:absolute;top:55px;left:50%;transform:translateX(-50%);background:#071629ed;border:1px solid #ffdb70;color:#ffe08a;padding:9px 16px;border-radius:20px;font-weight:900;display:none;z-index:5;white-space:nowrap}
+#roster{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:left}.player{background:#102d45;border-radius:10px;padding:10px;font-size:13px}.player b{color:var(--gold)}
+select,input{background:#102d45;color:white;border:1px solid #52718b;border-radius:8px;padding:10px;font-size:15px}
+label{display:block;color:#b7d6e9;font-size:12px;margin-bottom:5px}
+.field{display:flex;flex-direction:column;gap:5px;text-align:left}
+@media(max-width:650px){header{padding:8px 11px}#topRight{font-size:10px}.screen{gap:12px}.panel{padding:14px}.stats{gap:5px}.stat{padding:8px}.stat b{font-size:18px}#hint{max-width:48%;line-height:1.3}#mobileControls{display:flex}#gameBottom{padding-bottom:2px}#gameControls button{padding:8px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo">SUPER MEGA <span>HOCKEY</span></div><div id="topRight">ARCADE HOCKEY • SEASON 1</div></header>
+<main>
+<section id="home" class="screen active">
+<h1>SUPER MEGA<br><em>HOCKEY</em></h1>
+<div class="sub">Big heads. Wild hair. Ridiculous hockey.<br>Meet the goofy clubs of cartoon ice hockey.</div>
+<div class="buttonrow"><button id="quickStart">▶ QUICK PLAY</button><button class="secondary" id="franchiseOpen">🏆 FRANCHISE</button></div>
+<div class="buttonrow"><button class="dark" id="teamsOpen">TEAM & ROSTER</button><button class="dark" id="howOpen">HOW TO PLAY</button></div>
+<div class="stats" style="width:min(94%,560px)"><div class="stat"><b>3 × 1:30</b><small>Periods</small></div><div class="stat"><b>3 vs 3</b><small>Arcade action</small></div><div class="stat"><b>OT</b><small>Sudden death</small></div></div>
+<div class="sub" style="font-size:11px">Original fan-made arcade hockey • All characters and clubs are fictional</div>
+</section>
+<section id="setup" class="screen">
+<div class="panel"><h2>SET UP YOUR GAME</h2><p class="sub">Pick your club and difficulty.</p>
+<div class="field"><label>YOUR TEAM</label><select id="teamSelect"><option value="0">Pittsburgh Riveters</option><option value="1">Lake City Yetis</option><option value="2">Metro Comets</option><option value="3">Desert Scorpions</option></select></div><br>
+<div class="field"><label>OPPONENT</label><select id="oppSelect"><option value="1">Lake City Yetis</option><option value="2">Metro Comets</option><option value="3">Desert Scorpions</option><option value="0">Pittsburgh Riveters</option></select></div><br>
+<div class="field"><label>DIFFICULTY</label><select id="difficulty"><option value="Rookie">Rookie</option><option value="Pro" selected>Pro</option><option value="Legend">Legend</option></select></div><br>
+<div class="buttonrow"><button id="startGame">DROP THE PUCK</button><button class="dark" id="setupBack">BACK</button></div></div>
+</section>
+<section id="franchise" class="screen">
+<div class="panel"><h2>FRANCHISE MODE</h2><p class="sub">Build a dynasty. Play a six-game regular season, then chase the Cup.</p>
+<div class="stats"><div class="stat"><b id="fWins">0</b><small>Wins</small></div><div class="stat"><b id="fLosses">0</b><small>Losses</small></div><div class="stat"><b id="fPoints">0</b><small>Points</small></div></div>
+<p id="franchiseInfo" class="sub">Your season is ready. Every game counts.</p>
+<div class="buttonrow"><button id="franchisePlay">PLAY NEXT GAME</button><button class="secondary" id="standingsBtn">STANDINGS</button><button class="dark" id="franchiseBack">BACK</button></div>
+</div></section>
+<section id="teams" class="screen"><div class="panel"><h2>CLUB DIRECTORY</h2><p class="sub">Four oddball clubs. Giant heads, goofy grins and big-time hockey egos.</p><div id="roster"></div><br><button class="dark" id="teamsBack">BACK</button></div></section>
+<section id="how" class="screen"><div class="panel"><h2>HOW TO PLAY</h2><p class="sub" style="text-align:left"><b>Move:</b> WASD or arrow keys. On mobile, use the direction pad.<br><br><b>Shoot:</b> Space or SHOOT. Aim toward the opponent's net.<br><br><b>Pass:</b> E or PASS to send the puck to a teammate.<br><br><b>Switch player:</b> Q or SWITCH.<br><br><b>Check:</b> Shift or CHECK near an opponent (arcade bump).<br><br><b>Goalie:</b> Your goalie protects the net automatically. First team to lead after three periods wins; tied games go to sudden-death overtime.</p><button class="dark" id="howBack">BACK</button></div></section>
+<section id="result" class="screen"><div class="panel"><h2 id="resultTitle">FINAL HORN</h2><h1 id="finalScore" style="font-size:48px;margin:15px">0 - 0</h1><p id="resultText" class="sub"></p><div class="buttonrow"><button id="rematch">REMATCH</button><button class="secondary" id="resultHome">MAIN MENU</button></div></div></section>
+<div id="gameWrap">
+<div id="hud"><div><span id="homeName">RIVETERS</span> <span id="score">0 - 0</span> <span id="awayName">YETIS</span></div><div style="text-align:right"><div id="period">1ST PERIOD</div><div id="clock">1:30</div></div></div>
+<canvas id="rink" width="1000" height="650"></canvas>
+<div id="toast"></div>
+<div id="mobileControls">
+<div class="pad"><button class="up" data-key="ArrowUp">▲</button><button class="left" data-key="ArrowLeft">◀</button><button class="down" data-key="ArrowDown">▼</button><button class="right" data-key="ArrowRight">▶</button></div>
+<div class="actionpad"><button data-key="q">SWITCH</button><button data-key="e">PASS</button><button data-key=" ">SHOOT</button></div>
+</div>
+<div id="gameBottom"><div id="hint">WASD / ARROWS: MOVE • SPACE: SHOOT • E: PASS • Q: SWITCH • SHIFT: CHECK</div><div id="gameControls"><button class="dark" id="pauseBtn">Ⅱ PAUSE</button><button class="dark" id="quitBtn">QUIT</button></div></div>
+</div>
+</main></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), canvas=$('rink'),ctx=canvas.getContext('2d');
+const teams=[
+{name:'Pittsburgh Puckheads',short:'PUCKHEADS',primary:'#f4bd38',secondary:'#173052',rating:84,mascot:'🥟'},
+{name:'Lake City Yetis',short:'YETIS',primary:'#62d9ef',secondary:'#234b79',rating:80,mascot:'❄️'},
+{name:'Metro Mutants',short:'MUTANTS',primary:'#f36b80',secondary:'#39274f',rating:82,mascot:'👾'},
+{name:'Desert Dingos',short:'DINGOS',primary:'#b18af2',secondary:'#55304e',rating:79,mascot:'🐶'}
+];
+const roster=[
+['Pittsburgh Puckheads','Gold / Midnight Navy','Big shots • Bigger appetites • Pierogi mascot'],
+['Lake City Yetis','Frost Blue / Royal','Slippery skaters • Chilly celebrations'],
+['Metro Mutants','Hot Pink / Purple','Unpredictable moves • Three-eyed mascot'],
+['Desert Dingos','Electric Violet / Sand','Scrappy defenders • Howling goal cellys']
+];
+let active='home',home=0,away=1,difficulty='Pro',players=[],puck={},keys={},selected=0,scoreH=0,scoreA=0,period=1,time=90,gameState='menu',last=0,raf=0,paused=false,franchise={played:0,w:0,l:0,pts:0,results:[]},isFranchise=false,seasonOpponent=1,toastTimer=0,shotCooldown=0,passCooldown=0,checkCooldown=0,faceoffTimer=0,gameOver=false,ot=false;
+const names=['Pittsburgh Riveters','Lake City Yetis','Metro Comets','Desert Scorpions'];
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$('gameWrap').style.display='none';$(id).classList.add('active');active=id}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',1300)}
+function setup(){isFranchise=false;show('setup')}
+function begin(h,a,fr=false){
+home=h;away=a;isFranchise=fr;difficulty=$('difficulty').value||'Pro';scoreH=scoreA=0;period=1;time=90;ot=false;paused=false;gameOver=false;
+$('homeName').textContent=teams[home].short;$('awayName').textContent=teams[away].short;
+$('gameWrap').style.display='flex';document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));active='game';
+$('pauseBtn').textContent='Ⅱ PAUSE';initFaceoff();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function initFaceoff(){
+players=[];
+const make=(team,x,y,role,index)=>({team,x,y,vx:0,vy:0,role,index,angle:team===home?0:Math.PI,color:teams[team].primary,number:role==='C'?index+9:role==='D'?4+index:30,stun:0});
+players.push(make(home,300,325,'C',0),make(home,205,225,'W',1),make(home,205,425,'D',2),make(away,700,325,'C',0),make(away,795,225,'W',1),make(away,795,425,'D',2));
+puck={x:500,y:325,vx:0,vy:0,owner:-1,trail:[]};selected=0;faceoffTimer=.65;
+}
+function ownIndex(){return puck.owner}
+function nearest(team,x,y){let best=-1,d=1e9;players.forEach((p,i)=>{if(p.team===team){let dd=Math.hypot(p.x-x,p.y-y);if(dd<d){d=dd;best=i}}});return best}
+function userPlayer(){return players[selected]}
+function movePlayer(p,dx,dy,dt,max=245){let m=Math.hypot(dx,dy);if(m){dx/=m;dy/=m;p.vx+=dx*1050*dt;p.vy+=dy*1050*dt}let sp=Math.hypot(p.vx,p.vy);if(sp>max){p.vx=p.vx/sp*max;p.vy=p.vy/sp*max}p.vx*=Math.pow(.06,dt);p.vy*=Math.pow(.06,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(65,Math.min(935,p.x));p.y=Math.max(105,Math.min(545,p.y));if(Math.hypot(p.vx,p.vy)>5)p.angle=Math.atan2(p.vy,p.vx)}
+function shoot(p){if(shotCooldown>0||puck.owner!==selected)return;shotCooldown=.34;let goalX=p.team===home?955:45,dx=goalX-p.x,dy=325-p.y;let mag=Math.hypot(dx,dy);let aim= Math.atan2(dy,dx)+(Math.random()-.5)*.22;puck.owner=-1;puck.vx=Math.cos(aim)*610;puck.vy=Math.sin(aim)*610;puck.x=p.x+Math.cos(aim)*23;puck.y=p.y+Math.sin(aim)*23;toast('WRIST SHOT!')}
+function pass(p){if(passCooldown>0||puck.owner!==selected)return;passCooldown=.25;let mate=players.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.y-p.y)})).filter(o=>o.q.team===home&&o.i!==selected).sort((a,b)=>a.d-b.d)[0];if(!mate)return;let dx=mate.q.x-p.x,dy=mate.q.y-p.y,m=Math.hypot(dx,dy);puck.owner=-1;puck.x=p.x;puck.y=p.y;puck.vx=dx/m*520;puck.vy=dy/m*520;toast('PASS!')}
+function switchPlayer(){let idx=nearest(home,puck.x,puck.y);if(idx>=0)selected=idx}
+function score(team){if(team===home)scoreH++;else scoreA++;$('score').textContent=scoreH+' - '+scoreA;toast('GOAL! '+teams[team].short);initFaceoff()}
+function update(dt){
+shotCooldown=Math.max(0,shotCooldown-dt);passCooldown=Math.max(0,passCooldown-dt);checkCooldown=Math.max(0,checkCooldown-dt);if(faceoffTimer>0){faceoffTimer-=dt;return}
+let p=userPlayer(),dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+movePlayer(p,dx,dy,dt,260);
+players.forEach((q,i)=>{
+ if(q.team===home&&i===selected)return;
+ if(q.stun>0){q.stun-=dt;movePlayer(q,0,0,dt);return}
+ let targetX,targetY;
+ if(q.team===away){
+   if(puck.owner===i){targetX=home===-1?100:70;targetY=325}
+   else if(puck.owner===-1){targetX=puck.x;targetY=puck.y}
+   else {targetX=puck.x+55;targetY=puck.y+(i-4)*50}
+ }else{
+   if(puck.owner===i){targetX=q.x;targetY=q.y}
+   else if(puck.owner===-1){targetX=puck.x+(q.role==='D'?100:-35);targetY=puck.y+(i-1)*30}
+   else {targetX= Math.max(240,puck.x-100);targetY=325+(i-1)*75}
+ }
+ let sx=targetX-q.x,sy=targetY-q.y,dist=Math.hypot(sx,sy);
+ if(q.team===away&&puck.owner===i){sx=home===0? -1: -1;sy=(325-q.y)*.004}
+ movePlayer(q,dist>13?sx:0,dist>13?sy:0,dt,q.team===away?(difficulty==='Legend'?220: difficulty==='Rookie'?145:185):205);
+});
+if(puck.owner>=0){let carrier=players[puck.owner];puck.x=carrier.x+Math.cos(carrier.angle)*19;puck.y=carrier.y+Math.sin(carrier.angle)*19;puck.vx=carrier.vx;puck.vy=carrier.vy;
+ if(carrier.team===away&&Math.random()<dt*(difficulty==='Legend'?1.3:.7)){let gx=45,aim=Math.atan2(325-puck.y,gx-puck.x);puck.owner=-1;puck.vx=Math.cos(aim)*480;puck.vy=Math.sin(aim)*480}
+}else{
+ puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;puck.vx*=Math.pow(.17,dt);puck.vy*=Math.pow(.17,dt);
+ if(puck.y<87||puck.y>563){puck.y=Math.max(87,Math.min(563,puck.y));puck.vy*=-.72}
+ if(puck.x<38){if(puck.y>265&&puck.y<385){score(away);return}else{puck.x=38;puck.vx=Math.abs(puck.vx)*.7}}
+ if(puck.x>962){if(puck.y>265&&puck.y<385){score(home);return}else{puck.x=962;puck.vx=-Math.abs(puck.vx)*.7}}
+}
+ // Loose puck pickup and simple checks
+ if(puck.owner<0){let nearestD=1e9,idx=-1;players.forEach((q,i)=>{let d=Math.hypot(q.x-puck.x,q.y-puck.y);if(d<nearestD){nearestD=d;idx=i}});if(nearestD<22){puck.owner=idx;puck.vx=puck.vy=0;if(players[idx].team===home)selected=idx}}
+ players.forEach((q,i)=>{if(i===selected&&keys.Shift&&checkCooldown<=0){let enemy=players.findIndex((z,j)=>z.team===away&&Math.hypot(z.x-q.x,z.y-q.y)<43);if(enemy>=0){players[enemy].stun=.7;players[enemy].vx+=q.team===home?150:-150;checkCooldown=.9;toast('BIG CHECK!')}}});
+ if(puck.owner>=0&&players[puck.owner].team===away&&Math.random()<dt*(difficulty==='Rookie'?.15:.32)){let q=players[puck.owner];let m=nearest(home,q.x,q.y);if(m>=0&&Math.hypot(players[m].x-q.x,players[m].y-q.y)<28){puck.owner=m;selected=m;toast('POKE CHECK!')}}
+}
+function drawRink(){
+const w=1000,h=650;ctx.clearRect(0,0,w,h);
+let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d9f5ff');g.addColorStop(1,'#a9dff4');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ctx.fillStyle='#effbff';ctx.beginPath();ctx.roundRect(28,65,944,520,85);ctx.fill();
+ctx.strokeStyle='#d44755';ctx.lineWidth=8;ctx.beginPath();ctx.roundRect(28,65,944,520,85);ctx.stroke();
+ctx.strokeStyle='#4a9ed0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(500,67);ctx.lineTo(500,583);ctx.stroke();
+ctx.strokeStyle='#d44b5a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(270,67);ctx.lineTo(270,583);ctx.moveTo(730,67);ctx.lineTo(730,583);ctx.stroke();
+ctx.strokeStyle='#5aa6d4';ctx.lineWidth=3;[325].forEach(y=>{ctx.beginPath();ctx.arc(500,y,70,0,Math.PI*2);ctx.stroke()});
+[[190,205],[190,445],[810,205],[810,445]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,58,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d44b5a';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()});
+ctx.fillStyle='#e5a4a9';ctx.fillRect(35,265,42,120);ctx.fillRect(923,265,42,120);
+ctx.fillStyle='#fff';ctx.fillRect(33,284,11,82);ctx.fillRect(956,284,11,82);
+ctx.fillStyle='#d9f4ff';ctx.beginPath();ctx.arc(65,325,52,-Math.PI/2,Math.PI/2);ctx.fill();ctx.beginPath();ctx.arc(935,325,52,Math.PI/2,Math.PI*1.5);ctx.fill();
+ctx.strokeStyle='#c4e8f8';ctx.lineWidth=2;for(let x=90;x<930;x+=45){ctx.beginPath();ctx.moveTo(x,85);ctx.lineTo(x,565);ctx.stroke()}
+ // soft perspective boards and shadows
+ players.forEach((p,i)=>{
+   ctx.save();ctx.translate(p.x,p.y);
+   // Soft shadow, oversized cartoon skates and a chunky hockey uniform.
+   ctx.fillStyle='#42657a44';ctx.beginPath();ctx.ellipse(0,19,29,11,0,0,Math.PI*2);ctx.fill();
+   ctx.rotate(p.angle);
+   ctx.fillStyle='#17283a';ctx.beginPath();ctx.ellipse(-5,15,11,6,-.12,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.ellipse(11,15,11,6,.12,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=teams[p.team].secondary;ctx.beginPath();ctx.roundRect(-17,-12,34,29,10);ctx.fill();
+   ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-15,-13,30,25,9);ctx.fill();
+   ctx.fillStyle=teams[p.team].secondary;ctx.fillRect(-3,-11,6,20);
+   // Giant goofy head with helmet, face, eyebrows and a crooked grin.
+   ctx.fillStyle='#f0bd91';ctx.beginPath();ctx.ellipse(3,-18,16,17,-.08,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#f7f0df';ctx.beginPath();ctx.arc(-3,-20,4.2,0,Math.PI*2);ctx.arc(8,-20,4.2,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#172334';ctx.beginPath();ctx.arc(-2,-19,1.8,0,Math.PI*2);ctx.arc(9,-19,1.8,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#57352b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-8,-27);ctx.lineTo(-1,-29);ctx.moveTo(5,-29);ctx.lineTo(12,-26);ctx.stroke();
+   ctx.fillStyle='#b94b48';ctx.beginPath();ctx.ellipse(4,-11,7,3.5,.08,0,Math.PI);ctx.fill();
+   ctx.fillStyle='#fff';ctx.fillRect(0,-12,7,2);
+   ctx.fillStyle=teams[p.team].primary;ctx.beginPath();ctx.arc(2,-31,16,Math.PI,Math.PI*2);ctx.lineTo(18,-27);ctx.quadraticCurveTo(3,-22,-14,-28);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(12,-31,3,0,Math.PI*2);ctx.fill();
+   // Stick and gloved hand.
+   ctx.strokeStyle='#f5f7fb';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(10,1);ctx.lineTo(29,25);ctx.stroke();
+   ctx.strokeStyle='#243443';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(29,25);ctx.lineTo(43,25);ctx.stroke();
+   ctx.fillStyle=teams[p.team].secondary;ctx.beginPath();ctx.arc(12,0,5,0,Math.PI*2);ctx.fill();
+   ctx.restore();
+   ctx.fillStyle='#092239';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(p.number,p.x,p.y+8);
+   if(i===selected){ctx.strokeStyle='#ffd45a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,34,0,Math.PI*2);ctx.stroke()}
+ });
+ // puck and motion trail
+ ctx.fillStyle='#17212a';ctx.beginPath();ctx.ellipse(puck.x,puck.y+3,9,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(puck.x-2,puck.y-2,2,0,Math.PI*2);ctx.fill();
+ // goalie silhouettes
+ [[home===0?52:52,325,home],[948,325,away]].forEach(([x,y,t])=>{ctx.fillStyle=teams[t].secondary;ctx.beginPath();ctx.ellipse(x,y,14,23,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=teams[t].primary;ctx.beginPath();ctx.arc(x,y-10,9,0,Math.PI*2);ctx.fill()});
+}
+function loop(now){if(active!=='game')return;let dt=Math.min(.035,(now-last)/1000||0);last=now;if(!paused&&!gameOver){if(!ot){time-=dt;if(time<=0){time=0;if(period<3){period++;time=90;toast(['','2ND PERIOD','3RD PERIOD'][period]+' — LET’S GO!');}else if(scoreH===scoreA){ot=true;time=0;toast('OVERTIME — NEXT GOAL WINS!')}else finishGame()}}else{if(scoreH!==scoreA)finishGame()}
+ if(puck.owner>=0&&players[puck.owner].team===away){let ai=players[puck.owner],def=players[nearest(home,ai.x,ai.y)];if(def&&Math.hypot(def.x-ai.x,def.y-ai.y)<23&&Math.random()<dt*1.2){puck.owner=nearest(home,ai.x,ai.y);selected=puck.owner}}
+ update(dt)}
+ drawRink();$('clock').textContent=ot?'OT':Math.floor(time/60)+':'+String(Math.ceil(time%60)).padStart(2,'0');$('period').textContent=ot?'OVERTIME':(['','1ST PERIOD','2ND PERIOD','3RD PERIOD'][period]);$('score').textContent=scoreH+' - '+scoreA;
+ raf=requestAnimationFrame(loop)}
+function finishGame(){if(gameOver)return;gameOver=true;cancelAnimationFrame(raf);let win=scoreH>scoreA; if(isFranchise){franchise.played++;if(win){franchise.w++;franchise.pts+=2}else{franchise.l++;}franchise.results.push({opp:away,hs:scoreH,as:scoreA,win});saveFranchise()}$('resultTitle').textContent=win?'VICTORY!':'FINAL HORN';$('finalScore').textContent=scoreH+'  —  '+scoreA;$('resultText').textContent=win?'Your club takes the W. The crowd is going wild!':'Tough one. Hit the ice again and get the next one.';show('result')}
+function saveFranchise(){try{localStorage.setItem('smh_franchise',JSON.stringify(franchise))}catch(e){}}
+function loadFranchise(){try{let f=JSON.parse(localStorage.getItem('smh_franchise'));if(f)franchise=f}catch(e){}}
+function updateFranchise(){ $('fWins').textContent=franchise.w;$('fLosses').textContent=franchise.l;$('fPoints').textContent=franchise.pts;$('franchiseInfo').textContent=franchise.played>=6?'Regular season complete! Your record: '+franchise.w+'-'+franchise.l+'. Championship bracket coming soon.':'Game '+(franchise.played+1)+' of 6 • '+(6-franchise.played)+' games remaining.';$('franchisePlay').disabled=franchise.played>=6}
+function standings(){let rows=teams.map((t,i)=>({name:t.short,w:i===home?franchise.w:Math.max(0,Math.floor((t.rating-75)/3)),l:i===home?franchise.l:Math.max(0,6-Math.floor((t.rating-75)/3)),pts:i===home?franchise.pts:0})).sort((a,b)=>b.pts-a.pts);toast(rows.map((r,i)=>`${i+1}. ${r.name} ${r.w}-${r.l}`).join(' • '))}
+$('quickStart').onclick=setup;$('franchiseOpen').onclick=()=>{isFranchise=true;home=0;updateFranchise();show('franchise')};$('teamsOpen').onclick=()=>{ $('roster').innerHTML=roster.map((r,i)=>`<div class="player"><b>${r[0]}</b><br>${r[1]}<br>${r[2]}<br>Team rating: ${teams[i].rating}</div>`).join('');show('teams')};$('howOpen').onclick=()=>show('how');
+$('setupBack').onclick=()=>show('home');$('teamsBack').onclick=()=>show('home');$('howBack').onclick=()=>show('home');$('franchiseBack').onclick=()=>show('home');
+$('startGame').onclick=()=>{home=+$('teamSelect').value;away=+$('oppSelect').value;if(home===away){toast('Choose two different teams');return}begin(home,away,false)};
+$('franchisePlay').onclick=()=>{home=0;away=(franchise.played+1)%4;if(away===home)away=1;begin(home,away,true)};$('standingsBtn').onclick=standings;
+$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';toast(paused?'PAUSED':'BACK IN PLAY')};
+$('quitBtn').onclick=()=>{cancelAnimationFrame(raf);gameOver=true;if(isFranchise)toast('Game abandoned — no result recorded');show(isFranchise?'franchise':'home');updateFranchise()};
+$('rematch').onclick=()=>begin(home,away,isFranchise);$('resultHome').onclick=()=>{show(isFranchise?'franchise':'home');updateFranchise()};
+window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(active==='game'&&!paused){if(k===' '||k==='Spacebar')shoot(userPlayer());if(k==='e')pass(userPlayer());if(k==='q')switchPlayer()}});
+window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k===' ')shoot(userPlayer());if(k==='e')pass(userPlayer());if(k==='q')switchPlayer()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+canvas.addEventListener('pointerdown',e=>{if(active!=='game')return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*650;let idx=nearest(home,x,y);if(idx>=0)selected=idx});
+loadFranchise();updateFranchise();
+})();
+</script>
+</body></html>
