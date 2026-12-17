@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07131f">
+<title>CHECKED! Hockey</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07131f;color:#fff;font-family:system-ui,-apple-system,Arial,sans-serif;touch-action:none}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
+header{width:min(100%,900px);display:flex;justify-content:space-between;align-items:center;font-weight:900;letter-spacing:1px}
+#score{font-size:clamp(18px,4vw,26px)}#rink{position:relative;width:min(96vw,900px);height:min(65vh,560px);min-height:260px;border:7px solid #dcecf5;border-radius:24px;overflow:hidden;background:linear-gradient(90deg,#d8f4ff,#f7fdff 50%,#d8f4ff);box-shadow:0 0 30px #31b8ff35}
+canvas{width:100%;height:100%;display:block}
+#menu{position:absolute;inset:0;background:#061421eF;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:14px}
+h1{font-size:clamp(38px,9vw,76px);line-height:.9;margin:0;color:#ffcf4a;text-shadow:4px 4px #e64b47;letter-spacing:-2px}
+#menu p{max-width:420px;color:#d5e6f2;margin:4px 0}
+button{border:0;border-radius:14px;background:#ffca45;color:#18202a;font-size:18px;font-weight:900;padding:13px 22px;box-shadow:0 4px 0 #b9781c;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b9781c}
+#controls{width:min(96vw,900px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:5px}
+.pad button{padding:0;font-size:19px;background:#203d54;color:white;box-shadow:0 3px #102332}
+.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.actions{display:flex;gap:8px}.actions button{min-width:82px;font-size:15px;padding:14px 12px}
+#hint{font-size:12px;color:#9db5c7;text-align:center}
+@media(min-width:700px){.pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,48px)}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div>🏒 CHECKED! <span style="color:#ffca45">HOCKEY</span></div><div id="score">YOU 0 — 0 CPU</div><div id="clock">1:30</div></header>
+<div id="rink">
+<canvas id="game" width="900" height="560"></canvas>
+<div id="menu">
+<h1>CHECKED!<br>HOCKEY</h1>
+<p>Fast, goofy arcade hockey. Skate, steal the puck, and fire one past the goalie!</p>
+<button id="start">QUICK PLAY</button>
+<small>Move with the arrows • SHOOT to take a shot</small>
+</div>
+</div>
+<div id="controls">
+<div class="pad">
+<button class="up" data-key="up">▲</button><button class="left" data-key="left">◀</button><button class="down" data-key="down">▼</button><button class="right" data-key="right">▶</button>
+</div>
+<div class="actions"><button id="shoot">🏒 SHOOT</button><button id="restart" style="background:#dcecf5">↻ RESET</button></div>
+</div>
+<div id="hint">Desktop: WASD or arrow keys to move • Space to shoot</div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),menu=document.getElementById('menu');
+const scoreEl=document.getElementById('score'),clockEl=document.getElementById('clock');
+const W=900,H=560,keys={};let running=false,score=0,opp=0,time=90,last=0,raf=0;
+const player={x:250,y:280,r:25,vx:0,vy:0},cpu={x:650,y:280,r:25},puck={x:450,y:280,vx:0,vy:0,r:12};
+let goalieY=280,shootCooldown=0;
+function resetPositions(){player.x=250;player.y=280;cpu.x=650;cpu.y=280;puck.x=450;puck.y=280;puck.vx=puck.vy=0;goalieY=280;}
+function updateScore(){scoreEl.textContent=`YOU ${score} — ${opp} CPU`;clockEl.textContent=`${Math.floor(time/60)}:${String(time%60).padStart(2,'0')}`;}
+function start(){score=0;opp=0;time=90;resetPositions();running=true;menu.style.display='none';updateScore();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
+function end(){running=false;menu.style.display='flex';menu.querySelector('h1').innerHTML='GAME<br>OVER';menu.querySelector('p').textContent=`Final score: You ${score} — ${opp} CPU. Tap play to run it back!`;document.getElementById('start').textContent='PLAY AGAIN';}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function shoot(){if(!running||shootCooldown>0)return;shootCooldown=.35;let dx=puck.x-player.x,dy=puck.y-player.y;let d=Math.hypot(dx,dy)||1;if(d<100){puck.vx=dx/d*610;puck.vy=dy/d*610;}else{puck.vx=560;puck.vy=(280-puck.y)*.8;}}
+function move(dt){
+let ax=(keys.right?1:0)-(keys.left?1:0),ay=(keys.down?1:0)-(keys.up?1:0),m=Math.hypot(ax,ay)||1;
+player.vx=ax/m*260;player.vy=ay/m*260;player.x=clamp(player.x+player.vx*dt,35,865);player.y=clamp(player.y+player.vy*dt,35,525);
+let cd=dist(cpu,puck);if(cd>10){cpu.x+=((puck.x-cpu.x)/cd)*150*dt;cpu.y+=((puck.y-cpu.y)/cd)*150*dt;}
+cpu.x=clamp(cpu.x,35,865);cpu.y=clamp(cpu.y,35,525);
+if(dist(player,puck)<player.r+puck.r+5){let dx=puck.x-player.x,dy=puck.y-player.y,d=Math.hypot(dx,dy)||1;puck.x=player.x+dx/d*(player.r+puck.r+2);puck.y=player.y+dy/d*(player.r+puck.r+2);puck.vx+=player.vx*.55;puck.vy+=player.vy*.55;}
+if(dist(cpu,puck)<cpu.r+puck.r+5){let dx=puck.x-cpu.x,dy=puck.y-cpu.y,d=Math.hypot(dx,dy)||1;puck.x=cpu.x+dx/d*(cpu.r+puck.r+2);puck.y=cpu.y+dy/d*(cpu.r+puck.r+2);puck.vx+=dx/d*210;puck.vy+=dy/d*110;}
+puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;puck.vx*=Math.pow(.985,dt*60);puck.vy*=Math.pow(.985,dt*60);
+if(puck.y<15||puck.y>545){puck.y=clamp(puck.y,15,545);puck.vy*=-.8;}
+if(puck.x<14){if(Math.abs(puck.y-280)<85){opp++;resetPositions();updateScore();}else{puck.x=14;puck.vx*=-.8;}}
+if(puck.x>886){if(Math.abs(puck.y-280)<85){score++;resetPositions();updateScore();}else{puck.x=886;puck.vx*=-.8;}}
+goalieY+=((puck.y-goalieY)*2.3*dt);goalieY=clamp(goalieY,205,355);
+shootCooldown=Math.max(0,shootCooldown-dt);time-=dt;if(time<=0){time=0;updateScore();end();}else updateScore();
+}
+function draw(){
+ctx.clearRect(0,0,W,H);ctx.fillStyle='#eafaff';ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='#d34b55';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(450,0);ctx.lineTo(450,H);ctx.stroke();
+ctx.strokeStyle='#247bc4';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(300,0);ctx.lineTo(300,H);ctx.moveTo(600,0);ctx.lineTo(600,H);ctx.stroke();
+ctx.strokeStyle='#d34b55';ctx.lineWidth=5;ctx.beginPath();ctx.arc(450,280,85,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle='#e84b51';ctx.fillRect(0,195,15,170);ctx.fillRect(885,195,15,170);
+ctx.fillStyle='#e94d50';ctx.fillRect(10,goalieY-42,14,84);ctx.fillStyle='#347bd1';ctx.fillRect(876,goalieY-42,14,84);
+function skater(o,color,number){ctx.fillStyle='#0002';ctx.beginPath();ctx.ellipse(o.x,o.y+20,27,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(number,o.x,o.y);}
+skater(player,'#ffb52e','9');skater(cpu,'#e64d59','2');
+ctx.strokeStyle='#4d3422';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(player.x+15,player.y+10);ctx.lineTo(player.x+45,player.y+25);ctx.stroke();
+ctx.fillStyle='#171c25';ctx.beginPath();ctx.arc(puck.x,puck.y,puck.r,0,Math.PI*2);ctx.fill();
+}
+function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.035);last=now;move(dt);draw();if(running)raf=requestAnimationFrame(loop);}
+document.getElementById('start').onclick=start;document.getElementById('restart').onclick=()=>{if(running){resetPositions();}else{menu.querySelector('h1').innerHTML='CHECKED!<br>HOCKEY';menu.querySelector('p').textContent='Fast, goofy arcade hockey. Skate, steal the puck, and fire one past the goalie!';document.getElementById('start').textContent='QUICK PLAY';}};
+document.getElementById('shoot').onclick=shoot;
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+window.addEventListener('keydown',e=>{let map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}if(e.code==='Space'){shoot();e.preventDefault()}});
+window.addEventListener('keyup',e=>{let map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};if(map[e.key])keys[map[e.key]]=false;});
+draw();updateScore();
+})();
+</script>
+</body>
+</html>
