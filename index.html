@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GOOFY HOCKEY 3D</title>
+<style>
+:root{--gold:#ffd84d;--navy:#101a2b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091321;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 16px;background:#091321d9;border:1px solid #8aa1bd55;border-radius:15px;box-shadow:0 6px 22px #0006;white-space:nowrap;z-index:4}
+.team{font-size:clamp(10px,2vw,15px);font-weight:1000;max-width:24vw;overflow:hidden;text-overflow:ellipsis}.team.right{text-align:right}
+#score{font-size:clamp(24px,5vw,38px);font-weight:1000;color:var(--gold);font-style:italic;letter-spacing:1px}
+#clock{font-size:14px;font-weight:900;color:#d6e3f2;min-width:42px;text-align:center}
+#brand{position:absolute;top:13px;left:14px;font-size:clamp(16px,3vw,26px);font-weight:1000;font-style:italic;color:var(--gold);text-shadow:2px 3px #d54c62;z-index:4;pointer-events:none}
+#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 13px;border-radius:12px;background:#091321d9;border:1px solid #8aa1bd55;font-size:12px;color:#d7e5f3;z-index:4;text-align:center;white-space:nowrap;max-width:95vw}
+#menu{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#274565bb,#08111feF 70%);z-index:10;padding:18px}
+.card{width:min(540px,95vw);background:linear-gradient(145deg,#273d59,#121f32);border:1px solid #7189a866;border-radius:22px;padding:22px;box-shadow:0 20px 70px #000a;text-align:center}
+.logo{font-size:clamp(32px,8vw,58px);font-weight:1000;font-style:italic;line-height:.95;color:var(--gold);text-shadow:3px 4px #d94c5c,6px 7px #07101c}
+.sub{color:#c2d0df;font-size:12px;font-weight:900;letter-spacing:2px;margin:12px 0 20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+select,button{font:900 15px system-ui;border:0;border-radius:12px;padding:13px;background:#e9f4ff;color:#18283b}
+button{background:var(--gold);box-shadow:0 4px #b58d25;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 2px #b58d25}
+.small{font-size:11px;color:#b7c8da;line-height:1.5;margin-top:13px}
+#controls{position:absolute;bottom:68px;left:14px;display:none;gap:6px;z-index:5;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,39px);grid-template-rows:repeat(2,35px);gap:3px}
+.pad button{padding:0;background:#172941dd;color:white;border:1px solid #b5cce655;box-shadow:none;font-size:18px}
+.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
+#actions{position:absolute;right:14px;bottom:70px;display:none;gap:7px;z-index:5;flex-direction:column}
+#actions button{padding:13px 16px;min-width:82px;font-size:12px}
+#status{position:absolute;top:68px;left:50%;transform:translateX(-50%);color:#ffe27a;font-size:13px;font-weight:1000;text-shadow:0 2px 5px #000;z-index:4;pointer-events:none;text-align:center}
+#pause{position:absolute;right:14px;top:14px;z-index:5;background:#172941dd;color:white;box-shadow:none;border:1px solid #b5cce655;padding:9px 12px}
+@media(pointer:coarse),(max-width:700px){#controls,#actions{display:flex}#hint{bottom:12px;font-size:10px}#brand{top:65px}#status{top:108px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="brand">GOOFY HOCKEY 3D</div>
+<div id="top"><div class="team" id="homeName">PUCK GOBLINS</div><div id="score">0 – 0</div><div class="team right" id="awayName">ZAMBONI ZOMBIES</div><div id="clock">2:00</div></div>
+<div id="status">WELCOME TO THE ARENA!</div>
+<button id="pause">Ⅱ</button>
+<div id="hint">WASD / ARROWS MOVE · SPACE SHOOT · E PASS · Q SWITCH</div>
+<div id="controls"><div class="pad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div></div>
+<div id="actions"><button id="pass">PASS</button><button id="shoot">SHOOT</button><button id="switch">SWITCH</button></div>
+<div id="menu"><div class="card"><div class="logo">GOOFY<br>HOCKEY 3D</div><div class="sub">BIG HEADS · BIG HITS · BIG GOALS</div><div class="row"><select id="homeSelect"></select><select id="awaySelect"></select></div><button id="play" style="width:100%;font-size:18px">DROP THE PUCK</button><div class="small">3D arcade hockey · 16 ridiculous clubs · loud arena crowd<br>Desktop: WASD / arrows, Space shoot, E pass, Q switch<br>Phone: use the on-screen controls</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const clubs=[
+['Puck Goblins','#e84d58','#fff0db'],['Zamboni Zombies','#64ae78','#e4f4d9'],['Disco Yetis','#9272dc','#e9e0ff'],['Angry Pickles','#80ad42','#e8f2bf'],
+['Toilet Tornadoes','#43a9cf','#e1f8ff'],['Banana Slappers','#e6bd38','#fff0a7'],['Mullet Monsters','#d46a98','#ffe0eb'],['Waffle Warriors','#ad774a','#f6dfc2'],
+['Space Hamsters','#6489db','#e1eaff'],['Trash Panda Express','#858e9c','#e8ebef'],['Screaming Turnips','#a77bc6','#f1e4ff'],['The Meatballs','#cb6452','#ffe2d8'],
+['Goose Gang','#aab7c3','#f1f6fa'],['Slippery Sloths','#9b8067','#f1e2cc'],['Cosmic Cows','#54b8ae','#dcfffa'],['Cheese Wizards','#d1a32e','#fff0aa']];
+clubs.forEach((c,i)=>{$('homeSelect').add(new Option(c[0],i));$('awaySelect').add(new Option(c[0],i))});$('awaySelect').value=1;
+let scene,camera,renderer,clock3,arenaGroup,players=[],puck,puckVel=new THREE.Vector3(),score=[0,0],seconds=120,active=0,playing=false,paused=false,last=0,keys={},home,away,statusTimer=0;
+const rink={x:23,z:13},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
+const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+function say(t){$('status').textContent=t;statusTimer=2.2}
+function mat(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function box(parent,w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o}
+function sphere(parent,r,m,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+function cylinder(parent,rt,rb,h,m,x,y,z,seg=12){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);parent.add(o);return o}
+function makeArena(){
+ scene=new THREE.Scene();scene.background=new THREE.Color('#9fc6df');scene.fog=new THREE.Fog('#9fc6df',55,115);
+ camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,200);camera.position.set(0,31,39);camera.lookAt(0,0,0);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xeaf7ff,0x34465a,2.0));
+ const key=new THREE.DirectionalLight(0xfff2dc,2.5);key.position.set(-15,30,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+ const fill=new THREE.DirectionalLight(0x8bcfff,1.1);fill.position.set(18,18,-18);scene.add(fill);
+ arenaGroup=new THREE.Group();scene.add(arenaGroup);
+ // dark arena floor, rink slab and dasher boards
+ let floor=box(arenaGroup,78,.8,55,mat('#14263b'),0,-1.2,0);floor.receiveShadow=true;
+ let ice=box(arenaGroup,48,.35,27,mat('#eafaff',.28),0,-.25,0);ice.receiveShadow=true;
+ const boardMat=mat('#f7fbff',.42),rail=mat('#e33d4c',.4),glass= new THREE.MeshStandardMaterial({color:'#bdefff',transparent:true,opacity:.16,roughness:.1});
+ box(arenaGroup,49,1.25,.45,boardMat,0,.45,-13.65);box(arenaGroup,49,1.25,.45,boardMat,0,.45,13.65);
+ box(arenaGroup,.45,1.25,27.7,boardMat,-24.5,.45,0);box(arenaGroup,.45,1.25,27.7,boardMat,24.5,.45,0);
+ box(arenaGroup,49,.16,.48,rail,0,1.12,-13.65);box(arenaGroup,49,.16,.48,rail,0,1.12,13.65);
+ box(arenaGroup,.48,.16,27.7,rail,-24.5,1.12,0);box(arenaGroup,.48,.16,27.7,rail,24.5,1.12,0);
+ box(arenaGroup,49,2,.15,glass,0,2.05,-13.75);box(arenaGroup,49,2,.15,glass,0,2.05,13.75);
+ box(arenaGroup,.15,2,27.5,glass,-24.7,2.05,0);box(arenaGroup,.15,2,27.5,glass,24.7,2.05,0);
+ // rink markings on ice
+ const line=(x1,z1,x2,z2,color,width=.07)=>{let dx=x2-x1,dz=z2-z1,l=Math.hypot(dx,dz);let o=box(arenaGroup,l,.012,width,mat(color), (x1+x2)/2,-.065,(z1+z2)/2);o.rotation.y=-Math.atan2(dz,dx)};
+ line(-24,0,24,0,'#d94b57',.1);line(-8, -13, -8,13,'#438bca',.11);line(8,-13,8,13,'#438bca',.11);
+ for(let x of [-18,18]){let ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.055,8,64),mat('#d94b57'));ring.rotation.x=Math.PI/2;ring.position.set(x,-.06,0);arenaGroup.add(ring)}
+ let center=new THREE.Mesh(new THREE.TorusGeometry(3.3,.07,8,64),mat('#d94b57'));center.rotation.x=Math.PI/2;center.position.y=-.06;arenaGroup.add(center);
+ // goal nets and crease
+ for(let side of [-1,1]){let gx=side*22.8;let goalmat=mat('#e9f4fa');box(arenaGroup,.22,1.5,4.4,rail,gx,.7,0);box(arenaGroup,1.5,.12,4.4,goalmat,gx-side*.7,.12,0);box(arenaGroup,1.5,1.4,.12,goalmat,gx-side*1.4,.7,0);for(let z=-1.8;z<=1.8;z+=.35)box(arenaGroup,1.4,.025,.025,mat('#9eb5c8'),gx-side*.7,.25,z)}
+ // stadium seating tiers, crowd silhouettes in colored jerseys
+ const seatColors=['#e64e5e','#f2bd45','#4c9bd3','#77bb85','#a27bd7','#f2f5fa'];
+ for(let tier=0;tier<3;tier++){
+  let y=3.1+tier*1.55,radZ=17+tier*2.1;
+  for(let side of [-1,1]){
+   let stand=box(arenaGroup,53,1.1,2.1,mat(tier%2?'#253b56':'#1b3049'),0,y,side*radZ);stand.rotation.x=side*.08;
+   for(let i=0;i<100;i++){let x=rand(-25,25),z=side*(radZ+rand(-.9,.9));let color=seatColors[Math.floor(Math.random()*seatColors.length)];
+    let fan=new THREE.Group();fan.position.set(x,y+.8,z);arenaGroup.add(fan);
+    cylinder(fan,.17,.2,.48,mat(color),0,.28,0,8);sphere(fan,.19,mat(['#d6a27f','#f0c5a0','#8d5e48'][i%3]),0,.66,0,.9,1,1);
+    sphere(fan,.055,mat('#fff'),-.065,.69,.16,.8,1,.5);sphere(fan,.055,mat('#fff'),.065,.69,.16,.8,1,.5);
+   }
+  }
+  // end stands behind goals
+  for(let side of [-1,1]){let z=side*(8+tier*1.6);let stand=box(arenaGroup,2.1,1.1,30,mat('#243a55'),side*(27+tier*1.1),y,z);stand.rotation.y=side*.08}
+ }
+ // roof trusses and lights
+ for(let z of [-23,23]){box(arenaGroup,57,.5,.5,mat('#27384d'),0,10,z);for(let x=-22;x<=22;x+=11){cylinder(arenaGroup,.08,.08,7,mat('#657b92'),x,7,z);let lamp=new THREE.PointLight(0xeaf7ff,25,26);lamp.position.set(x,9,z);scene.add(lamp)}}
+ // center ice logo
+ let logo=new THREE.Mesh(new THREE.CircleGeometry(1.35,48),new THREE.MeshBasicMaterial({color:'#d9eff9',transparent:true,opacity:.8}));logo.rotation.x=-Math.PI/2;logo.position.y=-.065;arenaGroup.add(logo);
+}
+function createStick(hand,teamColor){
+ const g=new THREE.Group(); // stick is a child of the player's hand group: it follows the arm, never floats independently
+ const shaft=cylinder(g,.075,.075,2.0,mat('#a7784c'),0,-.05,0,10);shaft.rotation.z=Math.PI/2.8;shaft.position.set(.34,-.35,.03);
+ const tape=cylinder(g,.09,.09,.35,mat('#262a32'),0,0,0,10);tape.rotation.z=Math.PI/2.8;tape.position.set(-.35,.18,.03);
+ const blade=box(g,.85,.13,.2,mat('#252a33'),1.0,-.92,.03);blade.rotation.z=-.12;
+ g.rotation.z=-.12;g.position.set(.18,-.18,.2);hand.add(g);return g;
+}
+function makePlayer(team,role,index){
+ const root=new THREE.Group();scene.add(root);
+ const colors=team===0?home:away,jersey=mat(colors[1]),trim=mat(colors[2]),skin=mat(['#e9b995','#c98e70','#f0c7a0','#a96f52'][index%4]),dark=mat('#253047'),white=mat('#fff8e8');
+ // skates and broad legs
+ for(let side of [-1,1]){let leg=box(root,.42,.85,.5,dark,side*.34,.48,0);leg.rotation.z=side*.08;box(root,.55,.18,.85,mat('#161e2b'),side*.34,.12,.12);box(root,.5,.035,.8,mat('#d3e2ec'),side*.34,.02,.12)}
+ // torso
+ let body=sphere(root,.78,jersey,0,1.35,0,.95,1.05,.62);body.castShadow=true;
+ // jersey stripe and chest number
+ box(root,1.45,.15,.055,trim,0,1.02,.61);box(root,1.45,.12,.055,white,0,.83,.61);
+ // head oversized, stylized
+ let head=sphere(root,.78,skin,0,2.75,0,1.0,1.12,.92);head.castShadow=true;
+ // ears
+ for(let side of [-1,1])sphere(root,.22,skin,side*.76,2.72,0,1,.9,.8);
+ // hair/helmet goofy cap
+ let hair=mat(['#2b2027','#503328','#1d2430','#a34a34','#49314b','#252a35'][index%6]);
+ let cap=sphere(root,.78,index%3===0?mat(colors[1]):hair,0,3.25,-.02,1.04,.42,.98);
+ if(index%3===0){let brim=box(root,1.25,.13,.52,trim,0,3.15,.52);brim.rotation.x=-.12}
+ else if(index%3===1){for(let j=-1;j<=1;j++) {let spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.55,8),hair);spike.position.set(j*.34,3.72,0);root.add(spike)}}
+ else{sphere(root,.3,hair,0,3.55,.15,1.7,.55,.9)}
+ // eyes and brows
+ for(let side of [-1,1]){sphere(root,.19,white,side*.28,2.9,.69,1,.95,.5);sphere(root,.09,dark,side*.25,2.9,.79,1,1,.5);
+  let brow=box(root,.4,.1,.1,dark,side*.28,3.16,.72);brow.rotation.z=side*.18}
+ // giant nose and silly grin
+ sphere(root,.25,mat('#d99076'),0,2.66,.83,1.25,.9,1.0);
+ let mouth=box(root,.48,.08,.08,mat('#713d3c'),0,2.35,.75);mouth.rotation.z=.04;
+ // arms with shoulder, upper arm, forearm and gloves
+ const hands=[];
+ for(let side of [-1,1]){
+  let shoulder=sphere(root,.31,jersey,side*.76,1.75,0,1.15,1,.95);
+  let arm=new THREE.Group();arm.position.set(side*.83,1.67,.02);root.add(arm);
+  let upper=cylinder(arm,.19,.23,.72,jersey,0,-.35,0,12);upper.rotation.z=side*.25;
+  let fore=cylinder(arm,.16,.2,.55,jersey,side*.1,-.82,.05,12);fore.rotation.z=side*.15;
+  let hand=sphere(arm,.25,dark,side*.12,-1.12,.12,1.1,.85,1.15);
+  hands.push({group:arm,hand});
+ }
+ // stick attached to lower hand and placed to front of player
+ let stick=createStick(hands[1].group,colors[1]);stick.rotation.y=Math.PI/2;
+ // number on back/visible front chest
+ let num=new THREE.Mesh(new THREE.PlaneGeometry(.45,.35),new THREE.MeshBasicMaterial({color:0xffffff}));num.position.set(0,1.23,.645);root.add(num);
+ let p={root,team,role,index,vx:0,vz:0,aim:team===0?0:Math.PI,hand:hands[1].group,stick,decision:rand(.4,1),cool:0,hasPuck:false};
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ return p;
+}
+function createPuck(){if(puck&&puck.parent)scene.remove(puck);let g=new THREE.Group();scene.add(g);let disc=cylinder(g,.42,.42,.16,mat('#10141c',.35),0,0,0,24);disc.rotation.x=Math.PI/2;let rim=cylinder(g,.43,.43,.07,mat('#65717e',.35,.4),0,0,0,24);rim.rotation.x=Math.PI/2;rim.position.y=.06;g.position.set(0,.16,0);puck=g}
+function setupTeams(){
+ players.forEach(p=>scene.remove(p.root));players=[];
+ for(let t=0;t<2;t++){for(let i=0;i<4;i++){let role=i===3?'goalie':i===1?'center':i===2?'defense':'wing';let p=makePlayer(t,role,i);p.root.position.set(t===0?-9+i*1.3:9-i*1.3,0,(i-1.5)*3);players.push(p)}}
+ active=1;createPuck();puckVel.set(0,0,0);
+}
+function face(p,dx,dz){if(Math.hypot(dx,dz)>.02){p.aim=Math.atan2(dx,dz);p.root.rotation.y=p.aim;p.hand.rotation.z=Math.sin(performance.now()*.006)*.05}}
+function setPos(p,x,z,dt,speed){let dx=x-p.root.position.x,dz=z-p.root.position.z,d=Math.hypot(dx,dz);if(d>.05){let a=Math.atan2(dx,dz);let wantX=Math.sin(a)*speed,wantZ=Math.cos(a)*speed;let accel=Math.min(1,dt*5.5);p.vx+=(wantX-p.vx)*accel;p.vz+=(wantZ-p.vz)*accel;face(p,dx,dz)}else{p.vx*=.7;p.vz*=.7}p.root.position.x=clamp(p.root.position.x+p.vx*dt,-22,22);p.root.position.z=clamp(p.root.position.z+p.vz*dt,-11.5,11.5)}
+function nearest(team){return players.filter(p=>p.team===team&&p.role!=='goalie').sort((a,b)=>a.root.position.distanceTo(puck.position)-b.root.position.distanceTo(puck.position))[0]}
+function carrier(){return players.find(p=>p.hasPuck)}
+function givePuck(p){players.forEach(q=>q.hasPuck=false);p.hasPuck=true;puckVel.set(0,0,0)}
+function passPuck(p,manual=false){if(!p.hasPuck)return;let mate=players.filter(q=>q.team===p.team&&q!==p&&q.role!=='goalie').sort((a,b)=>a.root.position.distanceTo(p.root.position)-b.root.position.distanceTo(p.root.position))[0];if(!mate)return;let d=mate.root.position.clone().sub(p.root.position);d.y=0;d.normalize();p.hasPuck=false;puck.position.copy(p.root.position).add(d.clone().multiplyScalar(1.35));puck.position.y=.16;puckVel.copy(d.multiplyScalar(17));if(manual)say('TAPE-TO-TAPE PASS!')}
+function shootPuck(p,manual=false){if(!p.hasPuck)return;let dir=p.team===0?1:-1;let target=v(dir*25,0,rand(-1.5,1.5));let d=target.sub(p.root.position);d.y=0;d.normalize();p.hasPuck=false;puck.position.copy(p.root.position).add(d.clone().multiplyScalar(1.5));puck.position.y=.16;puckVel.copy(d.multiplyScalar(manual?25:21));if(manual)say('WRIST SHOT!')}
+function moveUser(dt){let p=players[active];if(!p||p.team!==0)return;let x=0,z=0;if(keys.left)x--;if(keys.right)x++;if(keys.up)z--;if(keys.down)z++;let d=Math.hypot(x,z);if(d){x/=d;z/=d;let accel=Math.min(1,dt*9);p.vx+=(x*10-p.vx)*accel;p.vz+=(z*10-p.vz)*accel;face(p,x,z)}else{p.vx*=Math.pow(.08,dt);p.vz*=Math.pow(.08,dt)}p.root.position.x=clamp(p.root.position.x+p.vx*dt,-22,22);p.root.position.z=clamp(p.root.position.z+p.vz*dt,-11.5,11.5);if(p.hasPuck){puck.position.set(p.root.position.x+Math.sin(p.aim)*1.05,.16,p.root.position.z+Math.cos(p.aim)*1.05)}}
+function aiMove(p,dt){if(p.team===0&&p===players[active])return;p.cool=Math.max(0,p.cool-dt);p.decision-=dt;let dir=p.team===0?1:-1,own=carrier();
+ if(p.role==='goalie'){setPos(p,p.team===0?-21:21,clamp(puck.position.z,-3.5,3.5),dt,4.5);return}
+ if(p.hasPuck){if(p.decision<=0&&p.cool<=0){if(Math.abs(p.root.position.x)>13&&Math.random()<.72){shootPuck(p);p.cool=1.2}else if(Math.random()<.62){passPuck(p);p.cool=1.0}p.decision=rand(.55,1.1)}setPos(p,p.root.position.x+dir*2,p.root.position.z+(p.index%2?3:-3),dt,6.8);return}
+ if(own&&own.team!==p.team){if(p.role==='defense')setPos(p,p.team===0?-5:5,own.root.position.z,dt,6.5);else setPos(p,own.root.position.x-dir*2,own.root.position.z+(p.index%2?4:-4),dt,6);return}
+ let targetX=p.role==='center'?puck.position.x-dir*2:p.role==='wing'?puck.position.x-dir*6:(p.team===0?-5:5);
+ let targetZ=p.role==='center'?puck.position.z:p.role==='wing'?(p.index%2? -8:8):(p.index%2?5:-5);
+ if(!own&&p===nearest(p.team)){targetX=puck.position.x;targetZ=puck.position.z}
+ setPos(p,clamp(targetX,-20,20),clamp(targetZ,-10,10),dt,p.role==='center'?7:6);
+}
+function physics(dt){
+ let c=carrier();
+ if(c&&c!==players[active]){let d=v(Math.sin(c.aim),0,Math.cos(c.aim));puck.position.copy(c.root.position).add(d.multiplyScalar(1.12));puck.position.y=.16}
+ if(!c){puck.position.addScaledVector(puckVel,dt);puckVel.multiplyScalar(Math.pow(.985,dt*60));
+  // board bounces and side boards
+  if(puck.position.z<-12.3||puck.position.z>12.3){puck.position.z=clamp(puck.position.z,-12.3,12.3);puckVel.z*=-.78}
+  if(puck.position.x<-23.5||puck.position.x>23.5){if(Math.abs(puck.position.z)<2.2){goal(puck.position.x<0?1:0);return}else{puck.position.x=clamp(puck.position.x,-23.5,23.5);puckVel.x*=-.78}}
+  // goalie blocks
+  for(let g of players.filter(p=>p.role==='goalie')){if(puck.position.distanceTo(g.root.position)<1.2){puckVel.x=(g.team===0?1:-1)*Math.max(5,Math.abs(puckVel.x)*.72);puckVel.z+=(puck.position.z-g.root.position.z)*1.3;say('BIG SAVE!')}}
+  // puck pickup
+  let candidates=players.filter(p=>p.role!=='goalie').sort((a,b)=>a.root.position.distanceTo(puck.position)-b.root.position.distanceTo(puck.position));
+  if(candidates.length&&candidates[0].root.position.distanceTo(puck.position)<1.05&&puckVel.length()<15)givePuck(candidates[0]);
+ }
+ // body collisions
+ for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){let a=players[i],b=players[j],d=a.root.position.clone().sub(b.root.position);d.y=0;let l=d.length();if(l<1.15&&l>.001){d.normalize();a.root.position.addScaledVector(d,.025);b.root.position.addScaledVector(d,-.025);if(a.team!==b.team){a.vx+=d.x*.12;b.vx-=d.x*.12}}}
+}
+function goal(team){score[team]++;$('score').textContent=score[0]+' – '+score[1];say('GOOOOAL! '+(team===0?home[0]:away[0]).toUpperCase());setupTeams();puck.position.set(0,.16,0);seconds= Math.max(seconds,1)}
+function update(dt){if(!playing||paused)return;seconds-=dt;if(seconds<=0||score[0]>=5||score[1]>=5){seconds=0;playing=false;say(score[0]===score[1]?'TIE GAME!':score[0]>score[1]?home[0]+' WIN!':away[0]+' WIN!');$('menu').style.display='grid';$('play').textContent='PLAY AGAIN';return}
+ moveUser(dt);players.forEach(p=>aiMove(p,dt));physics(dt);
+ $('clock').textContent=Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+ if(statusTimer>0)statusTimer-=dt;else $('status').textContent='';
+ // Broadcast camera gently tracks the puck while keeping full rink visible
+ camera.position.x+=(puck.position.x*.12-camera.position.x)*dt*.7;camera.position.z+=(39-camera.position.z)*dt*.5;camera.lookAt(puck.position.x*.1,0,0);
+}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.035);last=now;if(scene){update(dt);renderer.render(scene,camera)}}
+function start(){home=clubs[+$('homeSelect').value];away=clubs[+$('awaySelect').value];$('homeName').textContent=home[0].toUpperCase();$('awayName').textContent=away[0].toUpperCase();score=[0,0];seconds=120;$('score').textContent='0 – 0';$('clock').textContent='2:00';setupTeams();playing=true;paused=false;$('menu').style.display='none';say('PUCK DROP! GO GET IT!')}
+$('play').onclick=()=>{if(!scene)makeArena();start()};$('pause').onclick=()=>{paused=!paused;say(paused?'PAUSED':'BACK TO IT!')};
+$('shoot').onclick=()=>{let p=players[active];if(p?.hasPuck)shootPuck(p,true);else say('Get the puck first!')};
+$('pass').onclick=()=>{let p=players[active];if(p?.hasPuck)passPuck(p,true);else say('Get the puck first!')};
+$('switch').onclick=()=>{let options=players.filter(p=>p.team===0&&p.role!=='goalie');let sorted=options.slice().sort((a,b)=>a.root.position.distanceTo(puck.position)-b.root.position.distanceTo(puck.position));active=players.indexOf(sorted.find(p=>p!==players[active])||options[0]);say('PLAYER SWITCHED')};
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='w'||k==='arrowup')keys.up=true;if(k==='s'||k==='arrowdown')keys.down=true;if(k==='a'||k==='arrowleft')keys.left=true;if(k==='d'||k==='arrowright')keys.right=true;if(k===' ')$('shoot').click();if(k==='e')$('pass').click();if(k==='q')$('switch').click()});
+addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='w'||k==='arrowup')keys.up=false;if(k==='s'||k==='arrowdown')keys.down=false;if(k==='a'||k==='arrowleft')keys.left=false;if(k==='d'||k==='arrowright')keys.right=false});
+document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[d]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[d]=false))});
+addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
+makeArena();createPuck();renderer.render(scene,camera);requestAnimationFrame(animate);
+</script>
+</body></html>
